@@ -17,8 +17,12 @@ lipo -info "$app/LaskarAR"
 /usr/libexec/PlistBuddy -c "Print" "$app/Info.plist"
 otool -L "$app/LaskarAR" | grep -E "Vision|AVFoundation|CoreMotion|CoreHaptics|Metal" || true
 otool -l "$app/LaskarAR" | grep -A4 -E "LC_BUILD_VERSION" | head -6
-strings - "$app/LaskarAR" | grep -m1 -x "tiruPilih"
+[ "$(strings - "$app/LaskarAR" | grep -c -x "tiruPilih")" -gt 0 ]
 [ -f "$app/LaskarAR.pck" ]
+# mikrofon dan foto tidak dipakai, jadi keterangannya yang kosong dibuang
+/usr/libexec/PlistBuddy -c "Delete :NSMicrophoneUsageDescription" -c "Delete :NSPhotoLibraryUsageDescription" "$app/Info.plist"
+strip -Sx "$app/LaskarAR"
+du -sh "$app/LaskarAR"
 
 kerja=$(mktemp -d)
 mkdir "$kerja/Payload"
