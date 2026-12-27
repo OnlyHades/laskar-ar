@@ -10,10 +10,22 @@ mkdir -p "$2"
 hasil=$(cd "$2" && pwd)
 paket=com.amaurystudios.laskar
 
+# Godot resmi 4.8 untuk iPhone tiruan berisi mesin Intel, tetapi AccessKit-nya (pembaca layar) hanya ARM.
+# Untuk uji ini saja fungsi AccessKit diganti fungsi kosong; pembaca layar tidak dipakai di permainan.
+mesin=$(find "$proyek/LaskarAR.xcframework" -path "*simulator*" -name "*.a" | head -1)
+pustaka=$(find "$proyek/LaskarAR/dylibs" -name liblaskar.a)
+kosong="$RUNNER_TEMP/kosong"
+nm -u "$mesin" 2>/dev/null | grep -oE "_accesskit_[a-z0-9_]+" | sort -u | sed 's/^_\(.*\)$/void *\1(void) { return 0; }/' > "$kosong.c"
+echo "fungsi AccessKit yang dikosongkan: $(wc -l < "$kosong.c")"
+xcrun --sdk iphonesimulator clang -target x86_64-apple-ios15.0-simulator -c "$kosong.c" -o "$kosong.o"
+libtool -static -o "$kosong.a" "$pustaka" "$kosong.o"
+cp "$kosong.a" "$pustaka"
+
 xcodebuild -project "$proyek/LaskarAR.xcodeproj" -scheme LaskarAR -configuration Release -sdk iphonesimulator \
 	-destination "generic/platform=iOS Simulator" -derivedDataPath "$RUNNER_TEMP/dd" -quiet \
-	ARCHS=x86_64 VALID_ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CODE_SIGN_ENTITLEMENTS="" build
+	ARCHS=x86_64 VALID_ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CODE_SIGN_ENTITLEMENTS="" build 2>&1 | grep -vE "ld: warning|^$" || true
 app="$RUNNER_TEMP/dd/Build/Products/Release-iphonesimulator/LaskarAR.app"
+[ -x "$app/LaskarAR" ]
 cp "$proyek/uji.pck" "$app/LaskarAR.pck"
 
 rekaman="$RUNNER_TEMP/rekaman"
@@ -38,7 +50,7 @@ iphone() {
 	local nama=$1 batas=$2
 	shift 2
 	xcrun simctl launch --console-pty --terminate-running-process "$hp" $paket \
-		--rendering-method gl_compatibility --audio-driver Dummy -- "$@" "keluar=$hasil/" > "$hasil/$nama.log" 2>&1 &
+		--rendering-method gl_compatibility --audio-driver Dummy --accessibility disabled -- "$@" "keluar=$hasil/" > "$hasil/$nama.log" 2>&1 &
 	local pid=$! i=0
 	while kill -0 $pid 2>/dev/null && [ $i -lt "$batas" ]; do
 		sleep 1
