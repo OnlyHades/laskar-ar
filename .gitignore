@@ -27,7 +27,7 @@ aplikasi/build/
 aplikasi/app/build/
 aplikasi/isi-permainan/
 game/.godot/
-uji/
+/uji/
 __pycache__/
 
 # Berkas sumber pihak lain yang bisa diunduh ulang, dan render pratinjau
@@ -36,3 +36,9 @@ model/hasil/*.png
 model/hasil/*.blend
 merek/uji_*.png
 *.blend1
+
+# iPhone: dibuat saat membangun di Mac sewaan
+game/pustaka/
+ios/godot-cpp/
+ios/bangun/
+*.ipa

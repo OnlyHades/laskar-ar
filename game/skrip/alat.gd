@@ -7,6 +7,7 @@ signal kamera_gagal(sebab: String)
 signal orang_baru(daftar: Array)
 
 var plugin: Object = null
+var iphone := OS.has_feature("ios")
 var ada_kamera := false
 var kamera_nyala := false
 var arah_gambar := Basis.IDENTITY   ## arah kamera saat gambar terakhir diambil

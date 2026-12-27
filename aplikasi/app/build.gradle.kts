@@ -10,8 +10,8 @@ android {
         applicationId = "com.amaurystudios.laskar"
         minSdk = 28
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.1.3"
+        versionCode = 5
+        versionName = "0.1.4"
         // Hampir semua HP sejak 2017 memakai arm64. HP 32 bit lama ikut didukung lewat -PsemuaCpu.
         ndk {
             abiFilters += if (project.hasProperty("semuaCpu")) listOf("arm64-v8a", "armeabi-v7a") else listOf("arm64-v8a")

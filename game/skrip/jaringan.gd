@@ -10,7 +10,9 @@ signal pesan(jenis: String, isi: Dictionary)         ## dari tuan rumah ke semua
 signal pesan_tuan(dari: int, jenis: String, isi: Dictionary)
 
 const PORT := 24567
-const PORT_SIAR := 24568
+const PORT_SIAR := 24568              ## tempat HP yang mencari mendengar kabar ruang
+const PORT_TANYA := 24569             ## tempat tuan rumah mendengar pertanyaan "ada ruang?"
+const TANYA := "LASKAR?"
 const PALING_BANYAK := 8
 const HURUF := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
@@ -23,6 +25,13 @@ var aktif := false
 var alamat := ""
 var port := PORT
 var port_siar := PORT_SIAR
+var port_tanya := PORT_TANYA
+## iPhone melarang pesan siaran ke seluruh Wi-Fi tanpa izin khusus dari Apple. Karena itu setiap HP juga
+## bertanya langsung ke alamat tetangganya satu per satu, yang boleh di Android maupun iPhone.
+var pakai_siaran := not OS.has_feature("ios")   # tidak lewat Alat supaya bisa diubah saat diuji
+var _tetangga: Array = []
+var _jeda_sapu := 0.0
+var _jeda_ulang := 0.0
 var _siar: PacketPeerUDP
 var _dengar: PacketPeerUDP
 var _jeda_siar := 0.0
@@ -40,6 +49,7 @@ func _ready() -> void:
 		if a.begins_with("port="):
 			port = int(a.trim_prefix("port="))
 			port_siar = port + 1
+			port_tanya = port + 2
 
 
 func info_saya() -> Dictionary:
@@ -61,6 +71,21 @@ func alamat_saya() -> Array:
 			if ip.count(".") == 3 and not ip.begins_with("127.") and not ip.begins_with("169.254."):
 				a.append({ip = ip, siaran = ip.get_slice(".", 0) + "." + ip.get_slice(".", 1) + "." + ip.get_slice(".", 2) + ".255"})
 	a.sort_custom(func(x, y): return _nilai_ip(x.ip) > _nilai_ip(y.ip))
+	return a
+
+
+## Semua alamat yang mungkin dipakai HP lain di jaringan yang sama; .1 dulu karena biasanya itu pemilik hotspot.
+static func tetangga(ip: String, siaran: String) -> Array:
+	var p := ip.split(".")
+	if p.size() != 4:
+		return []
+	var depan := "%s.%s.%s." % [p[0], p[1], p[2]]
+	var akhir := 254
+	if siaran.begins_with(depan):
+		akhir = clampi(int(siaran.get_slice(".", 3)) - 1, 1, 254)
+	var a: Array = []
+	for i in range(1, akhir + 1):
+		a.append(depan + str(i))
 	return a
 
 
@@ -129,7 +154,10 @@ func buat_ruang(mode: String) -> bool:
 	pemain[1].siap = true
 	_siar = PacketPeerUDP.new()
 	_siar.set_broadcast_enabled(true)
-	_siar.bind(0)
+	if _siar.bind(port_tanya) != OK:
+		_siar.bind(0)
+	_tetangga = []
+	_jeda_sapu = 0.0
 	berubah.emit()
 	return true
 
@@ -190,21 +218,53 @@ func dengar(nyala: bool) -> void:
 		if _dengar.bind(port_siar) != OK:
 			_dengar = null
 		ditemukan = {}
+		_tetangga = []
+		_jeda_sapu = 0.0
 	elif not nyala and _dengar:
 		_dengar.close()
 		_dengar = null
 
 
+func _kabar() -> PackedByteArray:
+	return JSON.stringify({g = "LASKAR", v = Data.PROTOKOL, n = pemain[1].nama, m = ruang.mode, j = pemain.size(), f = ruang.fase}).to_utf8_buffer()
+
+
+## Mengirim pesan ke alamat tetangga satu per satu, sedikit demi sedikit, lalu diulang tiap tiga detik.
+func _sapu(s: PacketPeerUDP, isi: PackedByteArray, ke_port: int, delta: float) -> void:
+	_jeda_sapu -= delta
+	if _tetangga.is_empty() and _jeda_sapu <= 0.0:
+		_jeda_sapu = 3.0
+		for x in alamat_saya():
+			_tetangga.append_array(tetangga(x.ip, x.siaran))
+	for i in mini(8, _tetangga.size()):
+		s.set_dest_address(_tetangga.pop_front(), ke_port)
+		s.put_packet(isi)
+
+
 func _process(delta: float) -> void:
 	if tuan and _siar:
+		for i in mini(32, _siar.get_available_packet_count()):
+			var t := _siar.get_packet()
+			if t.size() < 32 and t.get_string_from_utf8() == TANYA:
+				_siar.set_dest_address(_siar.get_packet_ip(), _siar.get_packet_port())
+				_siar.put_packet(_kabar())
+		if not pakai_siaran:
+			_sapu(_siar, _kabar(), port_siar, delta)
 		_jeda_siar -= delta
-		if _jeda_siar <= 0.0:
+		if _jeda_siar <= 0.0 and pakai_siaran:
 			_jeda_siar = 1.0
-			var b := JSON.stringify({g = "LASKAR", v = Data.PROTOKOL, n = pemain[1].nama, m = ruang.mode, j = pemain.size(), f = ruang.fase}).to_utf8_buffer()
+			var b := _kabar()
 			for s in _sasaran + ["255.255.255.255"]:
 				_siar.set_dest_address(s, port_siar)
 				_siar.put_packet(b)
 	if _dengar:
+		_sapu(_dengar, TANYA.to_utf8_buffer(), port_tanya, delta)
+		_jeda_ulang -= delta
+		if _jeda_ulang <= 0.0:
+			_jeda_ulang = 1.0
+			for ip in ditemukan:
+				_dengar.set_dest_address(ip, port_tanya)
+				_dengar.put_packet(TANYA.to_utf8_buffer())
 		var ada := false
 		while _dengar.get_available_packet_count() > 0:
 			var p := _dengar.get_packet()

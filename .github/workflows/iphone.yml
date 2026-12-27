@@ -1,0 +1,122 @@
+# Membangun Laskar AR untuk iPhone tanpa punya Mac. Hanya jalan kalau dipicu sendiri.
+# Menit Mac terbatas (jatah gratis GitHub), jadi semua yang bisa dikerjakan di Linux dikerjakan di Linux.
+name: iPhone
+
+on:
+  workflow_dispatch:
+    inputs:
+      tugas:
+        description: "Yang dikerjakan"
+        type: choice
+        options: [proyek, ipa, tiruan, semua]
+        default: semua
+      rilis:
+        description: "Tag rilis tempat menaruh berkas IPA (kosong = tidak diunggah)"
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: iphone
+  cancel-in-progress: false
+
+jobs:
+  proyek:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Uji hitungan
+        run: |
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror -I ios/sumber ios/uji/hitung_uji.cpp -o "$RUNNER_TEMP/hitung"
+          "$RUNNER_TEMP/hitung"
+      - id: alat
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: alat-godot
+          key: godot-4.8-ios-1
+      - name: Unduh Godot
+        if: steps.alat.outputs.cache-hit != 'true'
+        run: |
+          u=https://github.com/godotengine/godot-builds/releases/download/4.8-stable
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 5 -o g.zip $u/Godot_v4.8-stable_linux.x86_64.zip
+          curl -fsSL --retry 5 -o t.tpz $u/Godot_v4.8-stable_export_templates.tpz
+          echo "3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b  g.zip" | sha512sum -c
+          echo "1a9f118018565249d83751c9278940b08c1c00bf5c02951a55741a122cefed497fe7178832ec3818b3887f7adab03b0e4f07b0526080325292d2a08679f7e307  t.tpz" | sha512sum -c
+          tujuan="$GITHUB_WORKSPACE/alat-godot"
+          mkdir -p "$tujuan/template"
+          unzip -q g.zip && mv Godot_v4.8-stable_linux.x86_64 "$tujuan/godot" && chmod +x "$tujuan/godot"
+          unzip -qj t.tpz templates/ios.zip templates/version.txt -d "$tujuan/template"
+          rm g.zip t.tpz
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: game/.godot
+          key: impor-${{ hashFiles('game/aset/**', 'game/uji/*.jpg*') }}
+      - name: Buat proyek Xcode
+        run: bash ios/skrip/proyek.sh alat-godot proyek
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: proyek
+          key: proyek-${{ github.run_id }}-${{ github.run_attempt }}
+
+  ipa:
+    needs: proyek
+    if: inputs.tugas == 'ipa' || inputs.tugas == 'semua'
+    runs-on: macos-26
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: ios
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: proyek
+          key: proyek-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: proyek-${{ github.run_id }}-
+          fail-on-cache-miss: true
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ios/godot-cpp
+          key: godot-cpp-7d69bf2-arm64
+      - run: bash ios/skrip/pustaka.sh arm64 no "$PWD/proyek"
+      - run: bash ios/skrip/ipa.sh proyek hasil/LaskarAR.ipa
+      - name: Taruh di rilis
+        if: inputs.rilis != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RILIS: ${{ inputs.rilis }}
+        run: |
+          mv hasil/LaskarAR.ipa "hasil/LaskarAR-${RILIS#v}.ipa"
+          gh release upload "$RILIS" "hasil/LaskarAR-${RILIS#v}.ipa" --clobber --repo "$GITHUB_REPOSITORY"
+
+  tiruan:
+    needs: proyek
+    if: inputs.tugas == 'tiruan' || inputs.tugas == 'semua'
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: ios
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: proyek
+          key: proyek-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: proyek-${{ github.run_id }}-
+          fail-on-cache-miss: true
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ios/godot-cpp
+          key: godot-cpp-7d69bf2-x86_64
+      - run: bash ios/skrip/pustaka.sh x86_64 yes "$PWD/proyek"
+      - run: bash ios/skrip/tiruan.sh proyek hasil
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: tiruan
+          path: hasil
+          retention-days: 3

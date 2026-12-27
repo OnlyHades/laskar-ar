@@ -1,7 +1,7 @@
 extends Node
 ## Angka semua senjata, granat, dan aturan. Dipakai sama oleh permainan dan pemeriksa di tuan rumah.
 
-const VERSI := "0.1.3"
+const VERSI := "0.1.4"
 const PROTOKOL := 1
 const DARAH_PENUH := 100
 const TINGGI_ORANG := 1.70

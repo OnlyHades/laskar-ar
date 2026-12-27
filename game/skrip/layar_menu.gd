@@ -417,7 +417,7 @@ func _izin(ditolak := false) -> void:
 	k.add_child(Ui.isi(Kata.k("izin_isi"), 30, Ui.TEKS, 560))
 	k.add_child(Ui.isi(Kata.k("aman5"), 24, Ui.REDUP))
 	if ditolak:
-		k.add_child(Ui.isi(Kata.k("izin_tolak"), 24, Ui.MERAH, 600))
+		k.add_child(Ui.isi(Kata.k("izin_tolak_ios" if Alat.iphone else "izin_tolak"), 24, Ui.MERAH, 600))
 	k.add_child(Ui.celah())
 	var b := Ui.tombol(Kata.k("izinkan"), true, 28, 80)
 	b.size_flags_horizontal = Control.SIZE_SHRINK_END
@@ -489,6 +489,8 @@ func _lobi() -> void:
 		if Jaringan.ditemukan.is_empty():
 			d.add_child(Ui.isi(Kata.k("cari_ruang"), 22, Ui.TEKS, 560))
 			d.add_child(Ui.isi(Kata.k("wifi_sama"), 19, Ui.REDUP))
+			if Alat.iphone:
+				d.add_child(Ui.isi(Kata.k("wifi_iphone"), 19, Ui.REDUP))
 			return
 		for ip in Jaringan.ditemukan.keys().slice(0, 3):
 			var r: Dictionary = Jaringan.ditemukan[ip]

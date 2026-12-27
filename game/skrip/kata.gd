@@ -48,7 +48,9 @@ const K := {
 	"izin_judul": ["CAMERA NEEDED", "PERLU KAMERA"],
 	"izin_isi": ["The battlefield is the real place around you. Allow the camera to play.", "Medan perangnya adalah tempat nyata di sekitarmu. Izinkan kamera untuk bermain."],
 	"izinkan": ["ALLOW CAMERA", "IZINKAN KAMERA"],
-	"izin_tolak": ["Camera is blocked. Open phone Settings > Apps > Laskar AR > Permissions.", "Kamera ditolak. Buka Setelan HP > Aplikasi > Laskar AR > Izin."],
+	"izin_tolak_ios": ["Camera is off. Tap the button, then turn on Camera in Settings.", "Kamera mati. Ketuk tombolnya, lalu nyalakan Kamera di Pengaturan."],
+"wifi_iphone": ["On iPhone, also allow Local Network when asked, or later in Settings > Laskar AR.", "Di iPhone, izinkan juga Jaringan Lokal saat ditanya, atau nanti di Pengaturan > Laskar AR."],
+"izin_tolak": ["Camera is blocked. Open phone Settings > Apps > Laskar AR > Permissions.", "Kamera ditolak. Buka Setelan HP > Aplikasi > Laskar AR > Izin."],
 	# latihan
 	"gelombang": ["WAVE %d", "GELOMBANG %d"], "bos": ["GUNSHIP INCOMING", "DRONE TEMPUR DATANG"], "bersih": ["WAVE CLEARED", "GELOMBANG SELESAI"],
 	"hasil": ["RESULTS", "HASIL"], "skor": ["Score", "Skor"], "jatuh": ["Drones down", "Drone jatuh"], "akurasi": ["Accuracy", "Akurasi"], "terbaik": ["Best", "Terbaik"], "rekor": ["NEW RECORD", "REKOR BARU"],

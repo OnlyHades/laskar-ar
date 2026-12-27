@@ -1,0 +1,5 @@
+# Menyusun pustaka iPhone (kamera, sensor, pencari orang). Dijalankan oleh skrip/pustaka.sh di Mac.
+env = SConscript("godot-cpp/SConstruct", {"api_version": "4.8"})
+env = env.Clone()
+env.Append(CCFLAGS=["-fobjc-arc", "-Wall", "-Wno-unused-parameter"])
+Default(env.StaticLibrary("bangun/liblaskar" + env["suffix"] + env["LIBSUFFIX"], Glob("sumber/*.mm") + Glob("sumber/*.cpp")))

@@ -1,0 +1,10 @@
+[configuration]
+
+entry_symbol = "laskar_mulai"
+compatibility_minimum = "4.8"
+include_tags = ["ios"]
+
+[libraries]
+
+ios.debug = "res://pustaka/laskar.xcframework"
+ios.release = "res://pustaka/laskar.xcframework"
