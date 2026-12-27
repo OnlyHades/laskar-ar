@@ -3,6 +3,8 @@
 #import <Foundation/Foundation.h>
 #import <Vision/Vision.h>
 
+#include <TargetConditionals.h>
+
 __asm__(".linker_option \"-framework\", \"Vision\"");
 
 namespace laskar {
@@ -13,6 +15,12 @@ bool cari_orang(CVPixelBufferRef gambar, std::vector<Orang> &hasil) {
 		VNDetectHumanRectanglesRequest *cari = [[VNDetectHumanRectanglesRequest alloc] init];
 		// Bawaannya hanya mencari badan bagian atas; permainan butuh seluruh badan untuk tahu jaraknya.
 		cari.upperBodyOnly = NO;
+#if TARGET_OS_SIMULATOR
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+		cari.usesCPUOnly = YES;
+#pragma clang diagnostic pop
+#endif
 		VNImageRequestHandler *kerja = [[VNImageRequestHandler alloc] initWithCVPixelBuffer:gambar options:@{}];
 		NSError *salah = nil;
 		if (![kerja performRequests:@[ cari ] error:&salah]) {

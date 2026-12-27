@@ -26,7 +26,7 @@ window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation=0
-window/handheld/orientation.ios=1
+window/handheld/orientation.ios=2
 window/frame_pacing/android/enable_frame_pacing=true
 window/frame_pacing/android/swappy_mode=0
 

@@ -35,4 +35,6 @@ echo "== hasil"
 du -sh "$hasil"/* "$hasil"/LaskarAR/* | sort -h
 grep -A3 -E "NSCamera|NSLocalNetwork|UISupportedInterfaceOrientations<|UIRequiredDevice|MinimumOS" "$hasil"/LaskarAR/LaskarAR-Info.plist
 cat "$hasil"/LaskarAR/dummy.cpp | tail -30
-grep -c "laskar.xcframework" "$hasil"/LaskarAR.xcodeproj/project.pbxproj
+grep -n "laskar.xcframework\|OTHER_LDFLAGS" "$hasil"/LaskarAR.xcodeproj/project.pbxproj
+# HP dipegang mendatar dengan lubang pengisi daya di kanan, sama seperti kamera belakang dipasang
+grep -A2 "UISupportedInterfaceOrientations<" "$hasil"/LaskarAR/LaskarAR-Info.plist | grep -q LandscapeRight
