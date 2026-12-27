@@ -1014,6 +1014,9 @@ class HpTiruan extends RefCounted:
 		if absf(z - zoom) > 0.001:
 			zoom = z
 			pilih(ke)
+	func tiruPilih(i: int, terbalik: bool) -> void:
+		putar = 180 if terbalik else 0
+		pilih(i)
 	func pilih(i: int) -> void:
 		ke = i
 		nomor += 1
@@ -1168,10 +1171,15 @@ const ORANG_REKAMAN := [
 
 func iphone() -> void:
 	var h: Object = Alat.plugin
+	var map := OS.get_environment("LASKAR_TIRU") + "/"
+	if h == null and arg.has("coba"):      # mencoba uji ini sendiri di komputer
+		h = HpTiruan.new()
+		map = HpTiruan.D
+	var gambar := DisplayServer.get_name() != "headless"
 	if h == null:
 		print("HASIL iphone: kode iPhone tidak termuat")
 		return usai()
-	var arah: Array = JSON.parse_string(FileAccess.get_file_as_string(OS.get_environment("LASKAR_TIRU") + "/arah.json"))
+	var arah: Array = JSON.parse_string(FileAccess.get_file_as_string(map + "arah.json"))
 	print("HASIL iphone sistem %s, izin %s, sensor %s, alamat %s, layar %s, aman %s" % [OS.get_name(), h.punyaIzinKamera(), h.mulaiSensor(), h.alamatJaringan(), DisplayServer.window_get_size(), DisplayServer.get_display_safe_area()])
 	h.jagaLayar(true)
 	h.getar(20, 0.5)
@@ -1183,7 +1191,8 @@ func iphone() -> void:
 			print("HASIL iphone membuat ruang ", Jaringan.buat_ruang("tim"), " kode ", Jaringan.kode_ruang())
 		utama.layar.buka(x)
 		await tunggu(1.5)
-		await potret("iphone_" + x)
+		if gambar:
+			await potret("iphone_" + x)
 	Jaringan.keluar()
 	Alat.plugin = null
 	var p: Permainan = await _latihan()
@@ -1193,8 +1202,9 @@ func iphone() -> void:
 	for x in arah:
 		Alat.tiru_menoleh = Vector2(x.yaw, x.pitch)
 		Alat.tiru_miring = x.roll
-		await tunggu(1.5)
-		a.append(await ambil())
+		if gambar:
+			await tunggu(1.5)
+			a.append(await ambil())
 	p.selesai.emit("menu")
 	await tunggu(0.5)
 	Alat.plugin = h
@@ -1206,9 +1216,19 @@ func iphone() -> void:
 		for i in arah.size():
 			h.tiruPilih(i, k == 1)
 			await tunggu(2.5)
-			var m: Image = await ambil()
-			print("HASIL iphone arah %d terbalik %s: beda warna rata-rata %.1f dari 255; miring %.2f (seharusnya %.2f); balik %s; tunda %d ms" % [i, k == 1, _beda(a[i], m), Alat.miring(), asin(sin(arah[i].roll) * cos(arah[i].pitch)), Alat.balik, Alat.tunda_ms])
-			g.append_array([a[i].duplicate(), m])
+			var benar := Basis(Vector3.UP, arah[i].yaw) * Basis(Vector3.RIGHT, arah[i].pitch) * Basis(Vector3.BACK, arah[i].roll)
+			var rekam: PackedByteArray = FileAccess.get_file_as_bytes(map + "%d_y.raw" % i)
+			var tiba: PackedByteArray = h.gambarY()
+			var beda := 0
+			for n in range(0, mini(rekam.size(), tiba.size()), 991):
+				beda = maxi(beda, absi(rekam[n] - tiba[tiba.size() - 1 - n if k == 1 else n]))
+			print("HASIL iphone arah %d terbalik %s: salah arah kamera %.3f derajat, salah arah HP %.3f derajat; gambar %d dari %d bait, beda terbesar %d; miring %.2f; balik %s; tunda %d ms; lebar pandang %.0f" % [i, k == 1,
+				rad_to_deg((benar.inverse() * Alat.arah_gambar).get_rotation_quaternion().get_angle()), rad_to_deg((benar.inverse() * Alat.arah_kini).get_rotation_quaternion().get_angle()),
+				tiba.size(), rekam.size(), beda, Alat.miring(), Alat.balik, Alat.tunda_ms, Alat.fov_h])
+			if gambar:
+				var m: Image = await ambil()
+				print("HASIL iphone layar %d: beda warna rata-rata %.1f dari 255" % [i, _beda(a[i], m)])
+				g.append_array([a[i].duplicate(), m])
 			var kotak: Array = Alat.orang.map(func(o): return o.kotak)
 			print("HASIL iphone pencari orang %s, terlihat %d: %s" % ["jalan" if h.pendeteksiSiap() else "TIDAK JALAN", kotak.size(), kotak])
 			if i < ORANG_REKAMAN.size():
@@ -1218,6 +1238,7 @@ func iphone() -> void:
 						cocok = maxf(cocok, r.intersection(q).get_area() / (r.get_area() + q.get_area() - r.intersection(q).get_area()))
 					print("HASIL iphone orang di %.2f,%.2f: cocok %d%%" % [r.get_center().x, r.get_center().y, roundi(cocok * 100)])
 	lembar("iphone", g, 4, 640)
+	print("HASIL iphone selesai, gambar layar ", gambar)
 	h.hentikanKamera()
 	usai()
 

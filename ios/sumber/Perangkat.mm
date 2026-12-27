@@ -586,6 +586,7 @@ bool LaskarPerangkat::mulai_sensor() {
 #endif
 }
 
+#if !TARGET_OS_SIMULATOR
 static bool layar_terbalik() {
 	for (UIScene *s in UIApplication.sharedApplication.connectedScenes) {
 		if ([s isKindOfClass:[UIWindowScene class]]) {
@@ -594,6 +595,7 @@ static bool layar_terbalik() {
 	}
 	return false;
 }
+#endif
 
 /// [x, y, z, w, putaranX, putaranY, putaranZ] dalam sumbu HP tegak; kosong kalau sensor belum memberi data.
 godot::PackedFloat32Array LaskarPerangkat::orientasi() {

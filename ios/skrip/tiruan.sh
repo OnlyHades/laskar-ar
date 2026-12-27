@@ -37,20 +37,24 @@ hp=$(xcrun simctl list devices available -j | python3 -c '
 import json, sys
 d = json.load(sys.stdin)["devices"]
 a = [(k, x["name"], x["udid"]) for k in d if "iOS-" in k for x in d[k] if x["name"].startswith("iPhone")]
-k = max(a, key=lambda x: [int(n) for n in x[0].split("iOS-")[1].split("-")])[0]
+v = lambda x: [int(n) for n in x[0].split("iOS-")[1].split("-")]
+# OpenGL di iOS 26 tiruan gagal di Mac Intel, jadi dipakai iOS 18 kalau ada
+k = max([x for x in a if v(x)[0] == 18] or a, key=v)[0]
 b = [x for x in a if x[0] == k]
 p = ([x for x in b if x[1].endswith(" Pro")] or b)[-1]
 print(p[2]); print("memakai", p[1], k, file=sys.stderr)')
 xcrun simctl boot "$hp"
-xcrun simctl bootstatus "$hp" -b
+xcrun simctl bootstatus "$hp" -b | tail -2
 xcrun simctl install "$hp" "$app"
 
 # iphone <nama> <batas detik> <argumen uji...>: menjalankan aplikasi dan menunggu sampai selesai
 iphone() {
 	local nama=$1 batas=$2
 	shift 2
+	local mode=(--rendering-method gl_compatibility)
+	if [ "$1" = tanpa_layar ]; then mode=(--headless); shift; fi
 	xcrun simctl launch --console-pty --terminate-running-process "$hp" $paket \
-		--rendering-method gl_compatibility --audio-driver Dummy --accessibility disabled -- "$@" "keluar=$hasil/" > "$hasil/$nama.log" 2>&1 &
+		"${mode[@]}" --audio-driver Dummy --accessibility disabled --log-file "$hasil/$nama.log" -- "$@" "keluar=$hasil/" > "$hasil/$nama.sistem.log" 2>&1 &
 	local pid=$! i=0
 	while kill -0 $pid 2>/dev/null && [ $i -lt "$batas" ]; do
 		sleep 1
@@ -63,14 +67,19 @@ iphone() {
 	fi
 	wait $pid || true
 	echo "== $nama ($i detik)"
-	grep -aE "HASIL|UJI|USAI|LEMBAR|POTRET|ERROR|LaskarAR|OpenGL" "$hasil/$nama.log" | head -120 || true
+	grep -ahE "HASIL|UJI|USAI|LEMBAR|POTRET|ERROR|OpenGL|LaskarAR" "$hasil/$nama.log" "$hasil/$nama.sistem.log" | head -120 || true
+	if ! grep -qa USAI "$hasil/$nama.log" 2>/dev/null; then
+		echo "TIDAK SELESAI $nama"
+		python3 ios/skrip/jatuh.py | tee "$hasil/$nama.jatuh.txt"
+		return 1
+	fi
 }
 
-iphone rekaman 240 uji=iphone
+iphone rekaman 200 uji=iphone || iphone rekaman_tanpa_layar 120 tanpa_layar uji=iphone || true
 
 # Permainan yang sama di Mac, tanpa layar, sebagai lawan bukan iPhone
 if [ ! -d "$RUNNER_TEMP/Godot.app" ]; then
-	curl -fsSL --retry 5 -o "$RUNNER_TEMP/g.zip" https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_macos.universal.zip
+	curl -fsSL --retry 5 -o "$RUNNER_TEMP/g.zip" https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_macos.x86_64.zip
 	unzip -q "$RUNNER_TEMP/g.zip" -d "$RUNNER_TEMP"
 fi
 lawan() {
@@ -87,10 +96,10 @@ tunggu_lawan() {
 
 nama_lawan=lawan_tuan
 lawan uji=lawan ke=0 n=2 mode=tim port=25567 simpan=l0 sabar=90000
-iphone iphone_tamu 260 uji=lawan ke=1 n=2 mode=tim port=25567 simpan=l1 cari=1
+iphone iphone_tamu 260 tanpa_layar uji=lawan ke=1 n=2 mode=tim port=25567 simpan=l1 cari=1 || true
 tunggu_lawan
 
 nama_lawan=lawan_tamu
 lawan uji=temu ke=1 siar=1 port=25667 simpan=l1
-iphone iphone_tuan 60 uji=temu ke=0 port=25667 simpan=l0
+iphone iphone_tuan 60 tanpa_layar uji=temu ke=0 port=25667 simpan=l0 || true
 tunggu_lawan
