@@ -1,0 +1,8 @@
+* -text
+*.png binary
+*.jpg binary
+*.wav binary
+*.glb binary
+*.blend binary
+*.woff2 binary
+*.tflite binary

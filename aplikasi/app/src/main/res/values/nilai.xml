@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nama_aplikasi">Laskar AR</string>
+    <color name="latar">#090A0A</color>
+    <style name="TemaUtama" parent="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">@color/latar</item>
+        <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="27" xmlns:tools="http://schemas.android.com/tools">shortEdges</item>
+    </style>
+    <style name="TemaBuka" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/latar</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/lambang</item>
+        <item name="postSplashScreenTheme">@style/TemaUtama</item>
+    </style>
+</resources>

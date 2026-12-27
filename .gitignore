@@ -1,0 +1,38 @@
+# Kunci tanda tangan aplikasi: tidak pernah diunggah
+aplikasi/kunci-uji/
+*.keystore
+*.jks
+*.p12
+*.pem
+local.properties
+.env*
+
+# Alat bangun yang diunduh (Godot, JDK, Android SDK, Gradle, Git, GitHub CLI)
+alat/android-home/
+alat/gh/
+alat/git/
+alat/godot/
+alat/gradle/
+alat/gradle-home/
+alat/jdk/
+alat/sdk/
+alat/unduhan/
+
+# Hasil bangun
+*.apk
+*.aab
+aplikasi/.gradle/
+aplikasi/.kotlin/
+aplikasi/build/
+aplikasi/app/build/
+aplikasi/isi-permainan/
+game/.godot/
+uji/
+__pycache__/
+
+# Berkas sumber pihak lain yang bisa diunduh ulang, dan render pratinjau
+model/sumber/
+model/hasil/*.png
+model/hasil/*.blend
+merek/uji_*.png
+*.blend1
