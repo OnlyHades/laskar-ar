@@ -1,1 +1,1 @@
-{"enabled_classes": ["Engine"]}
+{"enabled_classes": ["Engine", "OS", "SceneTree"]}
